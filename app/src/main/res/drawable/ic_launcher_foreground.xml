@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A fan of cards and all four classic suits: spades, hearts, diamonds, clubs. -->
+    <group android:rotation="-16" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#8FD9D2" android:pathData="M29,28h50a7,7 0,0 1,7 7v43a7,7 0,0 1,-7 7h-50a7,7 0,0 1,-7 -7v-43a7,7 0,0 1,7 -7z" />
+    </group>
+    <group android:rotation="16" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#FFBE83" android:pathData="M29,28h50a7,7 0,0 1,7 7v43a7,7 0,0 1,-7 7h-50a7,7 0,0 1,-7 -7v-43a7,7 0,0 1,7 -7z" />
+    </group>
+    <path android:fillColor="#FFFDF6" android:pathData="M34,19h40a8,8 0,0 1,8 8v54a8,8 0,0 1,-8 8h-40a8,8 0,0 1,-8 -8v-54a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#20231F" android:pathData="M38,31c-5,-8 -14,0 -8,7l8,8 8,-8c6,-7 -3,-15 -8,-7z" />
+    <path android:fillColor="#E45C62" android:pathData="M70,31c-5,-8 -14,0 -8,7l8,8 8,-8c6,-7 -3,-15 -8,-7z" />
+    <path android:fillColor="#E5AD36" android:pathData="M39,54l9,10 -9,10 -9,-10z" />
+    <path android:fillColor="#5C9D75" android:pathData="M67,58c-7,0 -7,9 -1,10 -4,1 -6,5 -6,9h7v7h7v-7h7c0,-4 -2,-8 -6,-9 6,-1 6,-10 -1,-10 -2,0 -4,2 -4,4 -1,-2 -2,-4 -3,-4z" />
+</vector>

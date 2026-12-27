@@ -1,0 +1,50 @@
+<resources>
+    <string name="name_custom">Eigenes Spiel</string>
+    <string name="name_rummy">Rommé</string>
+    <string name="name_quartet">Quartett</string>
+    <string name="name_pokemon_quartet">Pokémon Quartett</string>
+    <string name="name_paw_patrol_quartet">Paw Patrol Quartett</string>
+    <string name="name_old_maid">Schwarzer Peter</string>
+    <string name="name_old_maid_chimney">Schwarzer Peter: Kaminkehrer</string>
+    <string name="name_werewolves">Werwölfe</string>
+    <string name="name_super_trumps">Supertrumpf</string>
+    <string name="name_labyrinth">Labyrinth Kartenspiel</string>
+    <string name="name_lord_of_rings">UNO · Der Herr der Ringe</string>
+    <string name="name_uno_themed">UNO Motiv-Edition</string>
+    <string name="team">Team</string>
+    <string name="team_number">Team %1$d</string>
+    <string name="team_round_heading">TEAMRUNDE · RUNDE %1$d</string>
+    <string name="card_round_target">KARTENRUNDE · ZIEL %1$d PUNKTE</string>
+    <string name="phase_score">Phase %1$d · %2$d Pkt.</string>
+    <string name="round_history_entry">Runde %1$d: %2$s gewinnt · %3$s</string>
+    <string name="player_total">%1$s · Gesamt %2$d Pkt.</string>
+    <string name="cards_target_chips">KARTEN AUF DER HAND · ZIEL %1$d CHIPS</string>
+    <string name="cards_target_wins">KARTEN AUF DER HAND · ZIEL %1$d RUNDENSIEGE</string>
+    <string name="penalty_game_progress">MINUSPUNKTE · PARTIE %1$d VON %2$d</string>
+    <string name="phase_penalty_round">PHASEN UND MINUSPUNKTE · RUNDE %1$d</string>
+    <string name="penalty_round_progress">MINUSPUNKTE · RUNDE %1$d VON %2$d</string>
+    <string name="points_target">PUNKTE DIESER RUNDE · ZIEL %1$d</string>
+    <string name="points_round_progress">PUNKTE DIESER RUNDE · RUNDE %1$d VON %2$d</string>
+    <string name="total_score">Gesamt %1$s</string>
+    <string name="phase_laid">Phase %1$d ausgelegt</string>
+    <plurals name="variants_count">
+        <item quantity="one">%1$d Variante</item>
+        <item quantity="other">%1$d Varianten</item>
+    </plurals>
+    <plurals name="score_points">
+        <item quantity="one">%1$d Punkt</item>
+        <item quantity="other">%1$d Punkte</item>
+    </plurals>
+    <plurals name="score_penalties">
+        <item quantity="one">%1$d Minuspunkt</item>
+        <item quantity="other">%1$d Minuspunkte</item>
+    </plurals>
+    <plurals name="score_chips">
+        <item quantity="one">%1$d Chip</item>
+        <item quantity="other">%1$d Chips</item>
+    </plurals>
+    <plurals name="score_round_wins">
+        <item quantity="one">%1$d Rundensieg</item>
+        <item quantity="other">%1$d Rundensiege</item>
+    </plurals>
+</resources>
