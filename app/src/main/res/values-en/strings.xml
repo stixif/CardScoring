@@ -26,6 +26,8 @@
     <string name="add_name">Add name</string>
     <string name="add_player">Add player</string>
     <string name="recent_players">RECENTLY USED</string>
+    <string name="move_player_up">Move player %1$s up</string>
+    <string name="move_player_down">Move player %1$s down</string>
     <string name="remove_player">Remove player %1$s</string>
     <string name="points_short">%1$d pts.</string>
     <string name="reset_title">Reset counter?</string>

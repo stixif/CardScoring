@@ -83,4 +83,23 @@ class CardScoringTest {
         assertFalse(validPhaseTenRound(listOf(0, 15), listOf(true)))
         assertFalse(validPhaseTenRound(listOf(0, null), listOf(true, false)))
     }
+
+    @Test
+    fun moveItemReordersInEitherDirection() {
+        assertEquals(listOf("Sam", "Mika", "Alex"), moveItem(listOf("Alex", "Sam", "Mika"), 0, 2))
+        assertEquals(listOf("Mika", "Alex", "Sam"), moveItem(listOf("Alex", "Sam", "Mika"), 2, 0))
+    }
+
+    @Test
+    fun recentPlayerHistoryKeepsOnlyTenMostRecentUniqueNames() {
+        val names = (1..10).map { "Player $it" }
+        val newest = rememberRecentPlayer(names, "Player 11")
+        assertEquals(10, newest.size)
+        assertEquals(listOf("Player 11", "Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6", "Player 7", "Player 8", "Player 9"), newest)
+
+        val reused = rememberRecentPlayer(names, "player 5")
+        assertEquals(10, reused.size)
+        assertEquals(1, reused.count { it.equals("player 5", ignoreCase = true) })
+        assertEquals("player 5", reused.first())
+    }
 }

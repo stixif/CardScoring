@@ -26,6 +26,8 @@
     <string name="add_name">Name hinzufügen</string>
     <string name="add_player">Mitspieler hinzufügen</string>
     <string name="recent_players">ZULETZT VERWENDET</string>
+    <string name="move_player_up">Mitspieler %1$s nach oben verschieben</string>
+    <string name="move_player_down">Mitspieler %1$s nach unten verschieben</string>
     <string name="remove_player">Mitspieler %1$s entfernen</string>
     <string name="points_short">%1$d Pkt.</string>
     <string name="reset_title">Counter zurücksetzen?</string>

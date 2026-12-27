@@ -29,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 private data class Game(
@@ -58,6 +59,7 @@ private data class Player(val name: String, val score: Int)
 private const val TABLE_PREFERENCES = "table_preferences"
 private const val TABLE_PLAYERS_KEY = "players"
 private const val RECENT_PLAYERS_KEY = "recent_players"
+private const val MAX_RECENT_PLAYERS = 10
 private enum class UnoScoringRule { MATTEL, FEWEST_CARDS }
 private enum class FreeScoringRule { TARGET, ROUNDS_HIGH, ROUNDS_LOW }
 private enum class MauMauRule { SITE_PENALTIES, OFFICIAL_EXTREME, FEWEST_CARDS }
@@ -176,6 +178,14 @@ private fun savePlayerNames(preferences: SharedPreferences, key: String, names: 
     preferences.edit().putString(key, storedNames.toString()).apply()
 }
 
+internal fun <T> moveItem(items: List<T>, fromIndex: Int, toIndex: Int): List<T> {
+    require(fromIndex in items.indices && toIndex in items.indices)
+    return items.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+}
+
+internal fun rememberRecentPlayer(recentNames: List<String>, playerName: String): List<String> =
+    (listOf(playerName) + recentNames.filterNot { it.equals(playerName, ignoreCase = true) }).take(MAX_RECENT_PLAYERS)
+
 @StringRes
 private fun gameNameResource(name: String): Int? = when (name) {
     "Eigenes Spiel" -> R.string.name_custom
@@ -232,11 +242,13 @@ private fun ScoreApp() {
     val playerPreferences = remember { context.getSharedPreferences(TABLE_PREFERENCES, android.content.Context.MODE_PRIVATE) }
     val savedPlayerNames = remember { readPlayerNames(playerPreferences, TABLE_PLAYERS_KEY, listOf("Alex", "Sam", "Mika")) }
     val initialRecentPlayerNames = remember {
-        if (playerPreferences.contains(RECENT_PLAYERS_KEY)) {
+        val savedNames = if (playerPreferences.contains(RECENT_PLAYERS_KEY)) {
             readPlayerNames(playerPreferences, RECENT_PLAYERS_KEY, savedPlayerNames)
         } else {
-            savePlayerNames(playerPreferences, RECENT_PLAYERS_KEY, savedPlayerNames)
             savedPlayerNames
+        }
+        savedNames.take(MAX_RECENT_PLAYERS).also {
+            savePlayerNames(playerPreferences, RECENT_PLAYERS_KEY, it)
         }
     }
     var selected by remember { mutableStateOf<Game?>(null) }
@@ -309,7 +321,7 @@ private fun ScoreApp() {
             completedPhases = completedPhases + 0
             phaseAchieved = phaseAchieved + false
         }
-        recentPlayerNames = listOf(playerName) + recentPlayerNames.filterNot { it.equals(playerName, ignoreCase = true) }
+        recentPlayerNames = rememberRecentPlayer(recentPlayerNames, playerName)
         savePlayerNames(playerPreferences, RECENT_PLAYERS_KEY, recentPlayerNames)
         newName = ""
     }
@@ -327,6 +339,32 @@ private fun ScoreApp() {
             .filter { it != index }
             .map { if (it > index) it - 1 else it }
             .toSet()
+    }
+    fun movePlayer(fromIndex: Int, toIndex: Int) {
+        if (fromIndex !in players.indices || toIndex !in players.indices || fromIndex == toIndex) return
+        players = moveItem(players, fromIndex, toIndex)
+        scores = moveItem(scores, fromIndex, toIndex)
+        remainingCards = moveItem(remainingCards, fromIndex, toIndex)
+        handCardPoints = moveItem(handCardPoints, fromIndex, toIndex)
+        unoTeamsByPlayer = moveItem(unoTeamsByPlayer, fromIndex, toIndex)
+        completedPhases = moveItem(completedPhases, fromIndex, toIndex)
+        phaseAchieved = moveItem(phaseAchieved, fromIndex, toIndex)
+        noMercyKnockouts = noMercyKnockouts.map { index ->
+            when {
+                index == fromIndex -> toIndex
+                fromIndex < toIndex && index in (fromIndex + 1)..toIndex -> index - 1
+                fromIndex > toIndex && index in toIndex until fromIndex -> index + 1
+                else -> index
+            }
+        }.toSet()
+        if (openTeamFor == fromIndex) {
+            openTeamFor = toIndex
+        } else if (fromIndex < toIndex && openTeamFor in (fromIndex + 1)..toIndex) {
+            openTeamFor--
+        } else if (fromIndex > toIndex && openTeamFor in toIndex until fromIndex) {
+            openTeamFor++
+        }
+        savePlayerNames(playerPreferences, TABLE_PLAYERS_KEY, players.map { it.name })
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = ink, background = paper, surface = Color.White)) {
@@ -599,9 +637,26 @@ private fun ScoreApp() {
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(players) { index, player ->
                                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-                                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("${index + 1}.  ${player.name}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink)
+                                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            "${index + 1}.  ${player.name}",
+                                            Modifier.weight(1f),
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = ink,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         Text(stringResource(R.string.points_short, player.score), color = muted)
+                                        IconButton(enabled = index > 0, onClick = { movePlayer(index, index - 1) }) {
+                                            Text("↑", Modifier.semantics {
+                                                contentDescription = context.getString(R.string.move_player_up, player.name)
+                                            }, color = muted)
+                                        }
+                                        IconButton(enabled = index < players.lastIndex, onClick = { movePlayer(index, index + 1) }) {
+                                            Text("↓", Modifier.semantics {
+                                                contentDescription = context.getString(R.string.move_player_down, player.name)
+                                            }, color = muted)
+                                        }
                                         IconButton(enabled = players.size > 1, onClick = { removePlayer(index) }) {
                                             Text("−", Modifier.semantics {
                                                 contentDescription = context.getString(R.string.remove_player, player.name)
