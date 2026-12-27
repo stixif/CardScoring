@@ -24,6 +24,9 @@
     <string name="your_table">YOUR TABLE</string>
     <string name="players">Players</string>
     <string name="add_name">Add name</string>
+    <string name="add_player">Add player</string>
+    <string name="recent_players">RECENTLY USED</string>
+    <string name="remove_player">Remove player %1$s</string>
     <string name="points_short">%1$d pts.</string>
     <string name="reset_title">Reset counter?</string>
     <string name="reset_description">The current score will be deleted. You can then choose a new game.</string>

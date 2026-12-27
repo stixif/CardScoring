@@ -2,6 +2,7 @@ package de.cardscoring
 
 import android.os.Bundle
 import android.content.ActivityNotFoundException
+import android.content.SharedPreferences
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +55,9 @@ private data class Game(
     }
 }
 private data class Player(val name: String, val score: Int)
+private const val TABLE_PREFERENCES = "table_preferences"
+private const val TABLE_PLAYERS_KEY = "players"
+private const val RECENT_PLAYERS_KEY = "recent_players"
 private enum class UnoScoringRule { MATTEL, FEWEST_CARDS }
 private enum class FreeScoringRule { TARGET, ROUNDS_HIGH, ROUNDS_LOW }
 private enum class MauMauRule { SITE_PENALTIES, OFFICIAL_EXTREME, FEWEST_CARDS }
@@ -159,6 +164,18 @@ private val ink = Color(0xFF20231F)
 private val paper = Color(0xFFF4F2EA)
 private val muted = Color(0xFF77796F)
 
+private fun readPlayerNames(preferences: SharedPreferences, key: String, fallback: List<String>): List<String> {
+    val storedNames = preferences.getString(key, null) ?: return fallback
+    val names = org.json.JSONArray(storedNames)
+    return List(names.length()) { names.getString(it) }.filter(String::isNotBlank)
+}
+
+private fun savePlayerNames(preferences: SharedPreferences, key: String, names: List<String>) {
+    val storedNames = org.json.JSONArray()
+    names.forEach(storedNames::put)
+    preferences.edit().putString(key, storedNames.toString()).apply()
+}
+
 @StringRes
 private fun gameNameResource(name: String): Int? = when (name) {
     "Eigenes Spiel" -> R.string.name_custom
@@ -212,6 +229,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ScoreApp() {
     val context = LocalContext.current
+    val playerPreferences = remember { context.getSharedPreferences(TABLE_PREFERENCES, android.content.Context.MODE_PRIVATE) }
+    val savedPlayerNames = remember { readPlayerNames(playerPreferences, TABLE_PLAYERS_KEY, listOf("Alex", "Sam", "Mika")) }
+    val initialRecentPlayerNames = remember {
+        if (playerPreferences.contains(RECENT_PLAYERS_KEY)) {
+            readPlayerNames(playerPreferences, RECENT_PLAYERS_KEY, savedPlayerNames)
+        } else {
+            savePlayerNames(playerPreferences, RECENT_PLAYERS_KEY, savedPlayerNames)
+            savedPlayerNames
+        }
+    }
     var selected by remember { mutableStateOf<Game?>(null) }
     var pendingGame by remember { mutableStateOf<Game?>(null) }
     var selectedFamily by remember { mutableStateOf<String?>(null) }
@@ -221,15 +248,16 @@ private fun ScoreApp() {
     var targetText by remember { mutableStateOf("500") }
     var target by remember { mutableIntStateOf(500) }
     var resetPrompt by remember { mutableStateOf(false) }
-    var players by remember { mutableStateOf(listOf(Player("Alex", 0), Player("Sam", 0), Player("Mika", 0))) }
+    var players by remember { mutableStateOf(savedPlayerNames.map { Player(it, 0) }) }
+    var recentPlayerNames by remember { mutableStateOf(initialRecentPlayerNames) }
     var newName by remember { mutableStateOf("") }
-    var scores by remember { mutableStateOf(List(3) { "" }) }
-    var remainingCards by remember { mutableStateOf(List(3) { "" }) }
-    var handCardPoints by remember { mutableStateOf(List(3) { "" }) }
-    var unoTeamsByPlayer by remember { mutableStateOf(List<Int?>(3) { null }) }
+    var scores by remember { mutableStateOf(List(savedPlayerNames.size) { "" }) }
+    var remainingCards by remember { mutableStateOf(List(savedPlayerNames.size) { "" }) }
+    var handCardPoints by remember { mutableStateOf(List(savedPlayerNames.size) { "" }) }
+    var unoTeamsByPlayer by remember { mutableStateOf(List<Int?>(savedPlayerNames.size) { null }) }
     var unoTeamRoundHistory by remember { mutableStateOf(emptyList<UnoTeamRound>()) }
-    var completedPhases by remember { mutableStateOf(List(3) { 0 }) }
-    var phaseAchieved by remember { mutableStateOf(List(3) { false }) }
+    var completedPhases by remember { mutableStateOf(List(savedPlayerNames.size) { 0 }) }
+    var phaseAchieved by remember { mutableStateOf(List(savedPlayerNames.size) { false }) }
     var openTeamFor by remember { mutableIntStateOf(-1) }
     var cardRoundError by remember { mutableStateOf("") }
     var noMercyKnockouts by remember { mutableStateOf(emptySet<Int>()) }
@@ -267,6 +295,38 @@ private fun ScoreApp() {
             game.name == "Wizard" -> (60 / players.size).toString()
             else -> "500"
         }
+    }
+    fun addPlayer(name: String) {
+        val playerName = name.trim()
+        if (playerName.isBlank()) return
+        if (players.none { it.name.equals(playerName, ignoreCase = true) }) {
+            players = players + Player(playerName, 0)
+            savePlayerNames(playerPreferences, TABLE_PLAYERS_KEY, players.map { it.name })
+            scores = scores + ""
+            remainingCards = remainingCards + ""
+            handCardPoints = handCardPoints + ""
+            unoTeamsByPlayer = unoTeamsByPlayer + listOf(null)
+            completedPhases = completedPhases + 0
+            phaseAchieved = phaseAchieved + false
+        }
+        recentPlayerNames = listOf(playerName) + recentPlayerNames.filterNot { it.equals(playerName, ignoreCase = true) }
+        savePlayerNames(playerPreferences, RECENT_PLAYERS_KEY, recentPlayerNames)
+        newName = ""
+    }
+    fun removePlayer(index: Int) {
+        if (index !in players.indices) return
+        players = players.toMutableList().also { it.removeAt(index) }
+        savePlayerNames(playerPreferences, TABLE_PLAYERS_KEY, players.map { it.name })
+        scores = scores.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        remainingCards = remainingCards.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        handCardPoints = handCardPoints.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        unoTeamsByPlayer = unoTeamsByPlayer.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        completedPhases = completedPhases.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        phaseAchieved = phaseAchieved.toMutableList().also { if (index in it.indices) it.removeAt(index) }
+        noMercyKnockouts = noMercyKnockouts
+            .filter { it != index }
+            .map { if (it > index) it - 1 else it }
+            .toSet()
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = ink, background = paper, surface = Color.White)) {
@@ -522,20 +582,32 @@ private fun ScoreApp() {
                         Text(stringResource(R.string.players), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ink)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(newName, { newName = it }, label = { Text(stringResource(R.string.add_name)) }, singleLine = true, modifier = Modifier.weight(1f))
-                            Button(onClick = {
-                                if (newName.isNotBlank()) {
-                                    players = players + Player(newName.trim(), 0)
-                                    newName = ""
-                                    scores = scores + ""
-                                    unoTeamsByPlayer = unoTeamsByPlayer + listOf(null)
-                                }
-                            }, shape = RoundedCornerShape(14.dp)) { Text("+") }
+                            Button(onClick = { addPlayer(newName) }, shape = RoundedCornerShape(14.dp)) {
+                                Text("+", Modifier.semantics { contentDescription = context.getString(R.string.add_player) })
+                            }
                         }
-                        players.forEachIndexed { index, player ->
-                            Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
-                                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("${index + 1}.  ${player.name}", fontWeight = FontWeight.SemiBold, color = ink)
-                                    Text(stringResource(R.string.points_short, player.score), color = muted)
+                        if (recentPlayerNames.isNotEmpty()) {
+                            Text(stringResource(R.string.recent_players), style = MaterialTheme.typography.labelMedium, color = muted, fontWeight = FontWeight.Bold)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                itemsIndexed(recentPlayerNames) { _, name ->
+                                    if (players.none { it.name.equals(name, ignoreCase = true) }) {
+                                        AssistChip(onClick = { addPlayer(name) }, label = { Text(name) })
+                                    }
+                                }
+                            }
+                        }
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            itemsIndexed(players) { index, player ->
+                                Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+                                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("${index + 1}.  ${player.name}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink)
+                                        Text(stringResource(R.string.points_short, player.score), color = muted)
+                                        IconButton(enabled = players.size > 1, onClick = { removePlayer(index) }) {
+                                            Text("−", Modifier.semantics {
+                                                contentDescription = context.getString(R.string.remove_player, player.name)
+                                            }, color = muted, style = MaterialTheme.typography.titleLarge)
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -24,6 +24,9 @@
     <string name="your_table">EUER TISCH</string>
     <string name="players">Mitspieler</string>
     <string name="add_name">Name hinzufügen</string>
+    <string name="add_player">Mitspieler hinzufügen</string>
+    <string name="recent_players">ZULETZT VERWENDET</string>
+    <string name="remove_player">Mitspieler %1$s entfernen</string>
     <string name="points_short">%1$d Pkt.</string>
     <string name="reset_title">Counter zurücksetzen?</string>
     <string name="reset_description">Der aktuelle Spielstand wird gelöscht. Danach kannst du ein neues Spiel auswählen.</string>
