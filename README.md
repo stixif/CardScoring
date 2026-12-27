@@ -36,6 +36,8 @@ Unter Windows `gradlew.bat` verwenden. Der lokale Release-Build ist unsigniert.
 
 Der Workflow unter `.github/workflows/release.yml` führt beim Push eines Tags `v<versionName>` die Unit-Tests aus, erstellt eine signierte `CardScoring.apk` und veröffentlicht sie als GitHub-Release. Dafür braucht der Workflow Schreibrechte auf Repository-Inhalte.
 
+Ein manuell gestarteter Workflow prüft Build und Signierung, veröffentlicht aber keinen Release.
+
 Vor dem Release `versionName` und `versionCode` in `app/build.gradle.kts` festlegen. Der Tag muss zum `versionName` passen. Für installierbare Updates muss der `versionCode` erhöht und derselbe Signaturschlüssel verwendet werden.
 
 Unter **Settings → Secrets and variables → Actions** diese Repository-Secrets einrichten:
